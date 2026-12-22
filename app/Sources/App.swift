@@ -20,22 +20,22 @@ struct Panel: View {
                     Text("Riparte sotto il \(s)%").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            VStack(spacing: 6) { ForEach(Preset.all) { row($0) } }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(spacing: 8) { ForEach(Preset.all) { row($0) } }
+            VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("Personalizzato")
                     Spacer()
                     Text("\(Int(custom))%").monospacedDigit()
-                    Button("Applica") { model.apply(stop: Int(custom)) }.disabled(Int(custom) == model.stop)
+                    Button("Applica") { model.apply(stop: Int(custom)) }.glassButton().disabled(Int(custom) == model.stop)
                 }
                 Slider(value: $custom, in: 50...100, step: 5).accessibilityLabel("Limite personalizzato")
             }
+            .padding(12).glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .disabled(!model.kext || model.busy)
             if let e = model.error {
                 Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Divider()
             HStack {
                 Toggle("Apri al login", isOn: $login).toggleStyle(.checkbox)
                     .onChange(of: login) { _, on in
@@ -43,7 +43,7 @@ struct Panel: View {
                         catch { login = SMAppService.mainApp.status == .enabled }
                     }
                 Spacer()
-                Button("Esci") { NSApp.terminate(nil) }
+                Button("Esci") { NSApp.terminate(nil) }.glassButton()
             }
         }
         .padding(14)
@@ -65,10 +65,10 @@ struct Panel: View {
                 Spacer()
                 if on { Image(systemName: "checkmark") }
             }
-            .padding(.horizontal, 10).padding(.vertical, 7)
+            .padding(.horizontal, 12).padding(.vertical, 8)
             .foregroundStyle(on ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .background(on ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.quaternary.opacity(0.6)), in: RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
+            .glassChoice(on)
         }
         .buttonStyle(.plain)
         .disabled(!model.kext || model.busy)
