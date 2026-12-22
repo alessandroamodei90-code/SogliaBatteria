@@ -1,0 +1,5 @@
+build/
+deps/
+app/Icona/SogliaBatteria.iconset/
+app/Icona/anteprima.png
+.DS_Store
