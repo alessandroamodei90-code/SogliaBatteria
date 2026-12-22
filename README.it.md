@@ -77,8 +77,10 @@ Servono gli Xcode Command Line Tools e macOS 14 o successivo (provato su 26).
 ./app/build.sh      # -> /Applications/Soglia Batteria.app
 ```
 
+Il kext già compilato è anche nella pagina [Releases](../../releases); l'app va compilata con `./app/build.sh`.
+
 1. Copia `SogliaBatteria.kext` in `EFI/OC/Kexts` e aggiungilo a `Kernel → Add` in `config.plist`. Lo script fa entrambe
-   le cose e salva il vecchio `config.plist`:
+   le cose e salva il vecchio `config.plist` (prende il kext da `build/`):
    ```bash
    bash installa-efi.sh prova "" /percorso/EFI/OC
    ```

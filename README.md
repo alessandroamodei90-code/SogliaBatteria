@@ -77,8 +77,10 @@ Needs the Xcode Command Line Tools and macOS 14 or later (tested on 26).
 ./app/build.sh      # -> /Applications/Soglia Batteria.app
 ```
 
+The compiled kext is also in the [Releases](../../releases) page; the app has to be built with `./app/build.sh`.
+
 1. Copy `SogliaBatteria.kext` to `EFI/OC/Kexts` and add it to `Kernel → Add` in `config.plist`. The script does both and
-   saves the old `config.plist`:
+   saves the old `config.plist` (it takes the kext from `build/`):
    ```bash
    bash installa-efi.sh prova "" /path/to/EFI/OC
    ```
