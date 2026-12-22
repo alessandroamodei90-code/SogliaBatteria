@@ -37,15 +37,16 @@ What was checked there, with the charger connected:
 - the limit is read at boot, and survives a restart;
 - limit at 70% with the battery at 80%: charging stops within 10 seconds; back to 100%: it starts again;
 - values outside the allowed range are refused.
+- the limit was still set after a lid sleep (checked once).
 
-Not checked: whether the limit survives sleep, and whether Windows sees a limit set from macOS (one set from Linux
+Not checked: whether Windows sees a limit set from macOS (one set from Linux
 did carry over to macOS).
 
 Good to know:
 
 - **Above the limit the laptop runs from the battery even with the charger connected** (about 1 A was measured over
   about a minute; it presumably stops at the limit). A percentage that goes down after choosing 70% is not a fault.
-- Percentages are the battery's real ones. macOS shows 3–4 points more.
+- Percentages are the battery's real ones. macOS shows 3–4 points more, unless [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) is installed.
 - No administrator password is needed: any program running on the Mac can change the limit, only between 50% and 100%.
 
 ## How it works

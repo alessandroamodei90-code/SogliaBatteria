@@ -37,15 +37,16 @@ Cosa è stato verificato, con l'alimentatore collegato:
 - il limite viene letto all'avvio e resta dopo un riavvio;
 - limite al 70% con la batteria all'80%: la carica si ferma entro 10 secondi; di nuovo al 100%: riparte;
 - i valori fuori dall'intervallo ammesso vengono rifiutati.
+- il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta).
 
-Non verificato: se il limite resta dopo lo stop, e se Windows vede un limite impostato da macOS (uno impostato da Linux
+Non verificato: se Windows vede un limite impostato da macOS (uno impostato da Linux
 era rimasto valido su macOS).
 
 Da sapere:
 
 - **Sopra il limite il portatile usa la batteria anche con l'alimentatore collegato** (circa 1 A, misurato per circa un
   minuto; presumibilmente si ferma al limite). Se la percentuale cala dopo aver scelto 70%, non è un guasto.
-- Le percentuali sono quelle reali della batteria. macOS ne mostra 3–4 in più.
+- Le percentuali sono quelle reali della batteria. macOS ne mostra 3–4 in più, a meno di installare [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale).
 - Non serve la password di amministratore: qualsiasi programma sul Mac può cambiare il limite, solo tra 50% e 100%.
 
 ## Come funziona
