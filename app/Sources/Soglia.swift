@@ -24,35 +24,41 @@ struct Preset: Identifiable, Equatable {
     /// Charging restarts 5 points below the stop level, to avoid micro-cycles.
     nonisolated static func start(for stop: Int) -> Int { max(40, stop - 5) }
 
-    func refresh() { send(["Refresh": true]) }
-    func apply(stop: Int) { send(["ChargeStart": Self.start(for: stop), "ChargeStop": stop]) }
+    /// One model for the menu bar and for Shortcuts, so both always show the same value.
+    static let shared = Soglia()
 
-    private func send(_ command: [String: Any]) {
+    func refresh() { Task { await send(["Refresh": true]) } }
+    func apply(stop: Int) { Task { await set(stop: stop) } }
+    /// Waits for the controller's answer. Used by Shortcuts, which must report the real outcome.
+    func set(stop: Int) async { await send(["ChargeStart": Self.start(for: stop), "ChargeStop": stop]) }
+    func read() async { await send(["Refresh": true]) }
+
+    private func send(_ command: [String: Any]) async {
         readBattery()
-        guard !busy else { return }
-        busy = true
         let writing = command["ChargeStop"] != nil
+        if busy && !writing { return }
+        while busy { try? await Task.sleep(for: .milliseconds(50)) }     // a write is never dropped
+        busy = true
         // The BIOS call can take a few tenths of a second: keep it off the UI thread.
-        Task.detached {
-            let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("SogliaBatteria"))
-            var result = kIOReturnNoDevice, first: Int?, last: Int?
-            if service != 0 {
-                result = IORegistryEntrySetCFProperties(service, command as CFDictionary)
-                func number(_ key: String) -> Int? {
-                    (IORegistryEntryCreateCFProperty(service, key as CFString, nil, 0)?.takeRetainedValue() as? NSNumber)?.intValue
-                }
-                first = number("ChargeStart"); last = number("ChargeStop")
-                IOObjectRelease(service)
-            }
-            let found = service != 0, code = result, s = first, e = last
-            await MainActor.run {
-                self.kext = found; self.start = s; self.stop = e; self.busy = false
-                if !found { self.error = "SogliaBatteria.kext non è caricato." }
-                else if code != kIOReturnSuccess {
-                    self.error = (writing ? "Soglia non impostata" : "Lettura non riuscita") + String(format: " (0x%08x).", UInt32(bitPattern: code))
-                } else { self.error = nil }
-            }
+        let r = await Task.detached { Self.call(command) }.value
+        kext = r.found; start = r.start; stop = r.stop; busy = false
+        if !r.found { error = "SogliaBatteria.kext non è caricato." }
+        else if r.code != kIOReturnSuccess {
+            error = (writing ? "Soglia non impostata" : "Lettura non riuscita") + String(format: " (0x%08x).", UInt32(bitPattern: r.code))
+        } else { error = nil }
+    }
+
+    private struct Reply: Sendable { var found = false, code = kIOReturnNoDevice, start: Int?, stop: Int? }
+
+    nonisolated private static func call(_ command: [String: Any]) -> Reply {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("SogliaBatteria"))
+        guard service != 0 else { return Reply() }
+        defer { IOObjectRelease(service) }
+        let code = IORegistryEntrySetCFProperties(service, command as CFDictionary)
+        func number(_ key: String) -> Int? {
+            (IORegistryEntryCreateCFProperty(service, key as CFString, nil, 0)?.takeRetainedValue() as? NSNumber)?.intValue
         }
+        return Reply(found: true, code: code, start: number("ChargeStart"), stop: number("ChargeStop"))
     }
 
     func readBattery() {

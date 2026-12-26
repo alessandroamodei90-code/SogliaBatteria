@@ -19,6 +19,33 @@ limit cannot be read. The app's interface is in Italian only for now.
 
 ![Menu bar icons: 70%, 80%, 100%, custom, unreadable](docs/menubar.png)
 
+## Shortcuts, Siri and Spotlight
+
+Since version 1.4 the app offers three actions, with Italian names:
+
+| Action | What it does |
+|---|---|
+| Scegli profilo di carica (choose a charge preset) | sets one of the three presets |
+| Imposta limite di carica (set the charge limit) | sets any limit from 50% to 100% |
+| Leggi limite di carica (read the charge limit) | returns the current limit |
+
+Find them in the Shortcuts app under "Soglia Batteria"; they can also be used in automations. An action that changes
+the limit succeeds only if the value read back from the laptop matches.
+
+**They need the full Xcode and a signature with a Team ID.** macOS lists the actions of a locally signed app but refuses
+to run them ("could not communicate with the app"). A free Apple ID is enough:
+
+1. In Xcode → Settings → Accounts add the Apple ID, then Manage Certificates… → **+** → Apple Development.
+2. Run `./app/build.sh`: it finds the certificate by itself.
+3. If it is not found, check `security find-identity -v -p codesigning`. With "0 valid identities", Apple's intermediate
+   certificate may be missing. Xcode contains it:
+   ```bash
+   security add-certificates -k ~/Library/Keychains/login.keychain-db /Applications/Xcode.app/Contents/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources/AppleWWDRCA-2030.cer
+   ```
+
+An app signed this way carries the name of your certificate: do not share that copy. `SIGN_IDENTITY=- ./app/build.sh`
+makes one with a local signature. Without a certificate everything else in the app works.
+
 ## ⚠️ Read this first
 
 **Not tested on any other laptop.**
@@ -36,11 +63,12 @@ What was checked there, with the charger connected:
 
 - the limit is read at boot, and survives a restart;
 - limit at 70% with the battery at 80%: charging stops within 10 seconds; back to 100%: it starts again;
-- values outside the allowed range are refused.
-- the limit was still set after a lid sleep (checked once).
+- values outside the allowed range are refused;
+- the limit was still set after a lid sleep (checked once);
+- the read and set actions run from the Shortcuts app.
 
 Not checked: whether Windows sees a limit set from macOS (one set from Linux
-did carry over to macOS).
+did carry over to macOS); the preset action run from the Shortcuts app, Siri and Spotlight.
 
 Good to know:
 
@@ -70,7 +98,8 @@ The limit is kept by the laptop's embedded controller; the app never stores it.
 
 ## Build and install
 
-Needs the Xcode Command Line Tools and macOS 14 or later (tested on 26).
+Needs the Xcode Command Line Tools and macOS 14 or later (tested on 26). With the full Xcode the app also gets the layered
+macOS 26 icon (light, dark, tinted and clear) and the Shortcuts actions; without it, a flat icon and no actions.
 
 ```bash
 ./fetch-deps.sh     # MacKernelSDK (commit 05094e5) into deps/

@@ -19,6 +19,33 @@ se non si riesce a leggerlo.
 
 ![Icone della barra: 70%, 80%, 100%, personalizzato, non leggibile](docs/menubar.png)
 
+## Comandi Rapidi, Siri e Spotlight
+
+Dalla versione 1.4 l'app offre tre azioni:
+
+| Azione | Cosa fa |
+|---|---|
+| Scegli profilo di carica | imposta uno dei tre preset |
+| Imposta limite di carica | imposta un limite qualsiasi dal 50% al 100% |
+| Leggi limite di carica | restituisce il limite attuale |
+
+Si trovano nell'app Comandi Rapidi sotto "Soglia Batteria" e si possono usare anche nelle automazioni. Un'azione che
+cambia il limite riesce solo se il valore riletto dal portatile coincide.
+
+**Servono Xcode completo e una firma con Team ID.** macOS elenca le azioni di un'app con firma locale, ma si rifiuta di
+eseguirle ("non ha potuto comunicare con l'app"). Basta un Apple ID gratuito:
+
+1. In Xcode → Settings → Accounts aggiungi l'Apple ID, poi Manage Certificates… → **+** → Apple Development.
+2. Lancia `./app/build.sh`: trova il certificato da solo.
+3. Se non lo trova, controlla `security find-identity -v -p codesigning`. Con "0 valid identities" può mancare il
+   certificato intermedio di Apple. Xcode lo contiene:
+   ```bash
+   security add-certificates -k ~/Library/Keychains/login.keychain-db /Applications/Xcode.app/Contents/SharedFrameworks/DVTFoundation.framework/Versions/A/Resources/AppleWWDRCA-2030.cer
+   ```
+
+Un'app firmata così contiene il nome del tuo certificato: non condividere quella copia. `SIGN_IDENTITY=- ./app/build.sh`
+ne crea una con firma locale. Senza certificato, tutto il resto dell'app funziona.
+
 ## ⚠️ Da leggere prima
 
 **Non è testato su nessun altro portatile.**
@@ -36,11 +63,12 @@ Cosa è stato verificato, con l'alimentatore collegato:
 
 - il limite viene letto all'avvio e resta dopo un riavvio;
 - limite al 70% con la batteria all'80%: la carica si ferma entro 10 secondi; di nuovo al 100%: riparte;
-- i valori fuori dall'intervallo ammesso vengono rifiutati.
-- il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta).
+- i valori fuori dall'intervallo ammesso vengono rifiutati;
+- il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta);
+- le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi.
 
 Non verificato: se Windows vede un limite impostato da macOS (uno impostato da Linux
-era rimasto valido su macOS).
+era rimasto valido su macOS); l'azione dei profili eseguita da Comandi Rapidi, Siri e Spotlight.
 
 Da sapere:
 
@@ -70,7 +98,9 @@ Il limite lo conserva il controller del portatile; l'app non lo memorizza mai.
 
 ## Compilazione e installazione
 
-Servono gli Xcode Command Line Tools e macOS 14 o successivo (provato su 26).
+Servono gli Xcode Command Line Tools e macOS 14 o successivo (provato su 26). Con Xcode completo l'app ha anche l'icona
+a livelli di macOS 26 (chiara, scura, colorata e trasparente) e le azioni per Comandi Rapidi; senza, un'icona piatta e
+nessuna azione.
 
 ```bash
 ./fetch-deps.sh     # MacKernelSDK (commit 05094e5) in deps/

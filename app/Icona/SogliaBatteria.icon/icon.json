@@ -1,0 +1,13 @@
+{
+  "fill-specializations": [
+    { "value": { "linear-gradient": ["srgb:0.36078,0.87059,0.43922,1.00000", "srgb:0.03922,0.43922,0.24314,1.00000"], "orientation": { "start": { "x": 0.5, "y": 0 }, "stop": { "x": 0.5, "y": 1 } } } },
+    { "appearance": "dark", "value": { "linear-gradient": ["srgb:0.07843,0.30196,0.17647,1.00000", "srgb:0.02353,0.10196,0.06275,1.00000"], "orientation": { "start": { "x": 0.5, "y": 0 }, "stop": { "x": 0.5, "y": 1 } } } }
+  ],
+  "groups": [
+    { "name": "Limite", "layers": [{ "image-name": "limite.svg", "name": "limite", "glass": true }],
+      "shadow": { "kind": "neutral", "opacity": 0.5 }, "translucency": { "enabled": false, "value": 0.5 } },
+    { "name": "Batteria", "layers": [{ "image-name": "carica.svg", "name": "carica", "glass": true }, { "image-name": "guscio.svg", "name": "guscio", "glass": true }],
+      "shadow": { "kind": "neutral", "opacity": 0.5 }, "translucency": { "enabled": true, "value": 0.3 } }
+  ],
+  "supported-platforms": { "squares": ["macOS"] }
+}

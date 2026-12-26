@@ -77,7 +77,7 @@ struct Panel: View {
 }
 
 @main struct SogliaApp: App {
-    @StateObject private var model = Soglia()
+    @ObservedObject private var model = Soglia.shared
     init() {
         // Visual check: SogliaBatteria --snapshot file.png [stop]
         let a = CommandLine.arguments
@@ -93,6 +93,7 @@ struct Panel: View {
         w.contentView = host
         // the view asks for the real state right away: draw before that
         host.layoutSubtreeIfNeeded()
+        m.busy = true; host.layoutSubtreeIfNeeded()     // a second pass: the first one leaves the background out
         if let r = host.bitmapImageRepForCachingDisplay(in: host.bounds) {
             host.cacheDisplay(in: host.bounds, to: r)
             try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: a[i + 1]))
