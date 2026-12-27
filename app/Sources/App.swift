@@ -1,5 +1,6 @@
 import SwiftUI
 import ServiceManagement
+import WidgetKit
 
 struct Panel: View {
     @ObservedObject var model: Soglia
@@ -83,7 +84,12 @@ struct Panel: View {
         let a = CommandLine.arguments
         // and SogliaBatteria --barra file.png: every menu bar icon, enlarged 6 times
         if let i = a.firstIndex(of: "--barra"), i + 1 < a.count { Self.barSheet(a[i + 1]); exit(0) }
-        guard let i = a.firstIndex(of: "--snapshot"), i + 1 < a.count else { return }
+        guard let i = a.firstIndex(of: "--snapshot"), i + 1 < a.count else {
+            // keep the Control Center buttons and the menu bar in step, whoever changes the limit
+            if #available(macOS 26.0, *) { Soglia.shared.onChange = { ControlCenter.shared.reloadAllControls() } }
+            Avviso.ascolta { Soglia.shared.refresh() }
+            return
+        }
         let m = Soglia(); m.readBattery()
         if i + 2 < a.count, let v = Int(a[i + 2]) { m.kext = true; m.stop = v; m.start = Soglia.start(for: v) }
         else { m.error = "SogliaBatteria.kext non è caricato." }

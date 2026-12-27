@@ -27,6 +27,9 @@ struct Preset: Identifiable, Equatable {
     /// One model for the menu bar and for Shortcuts, so both always show the same value.
     static let shared = Soglia()
 
+    /// Called when the limit read from the controller is different from the last one.
+    var onChange: (() -> Void)?
+
     func refresh() { Task { await send(["Refresh": true]) } }
     func apply(stop: Int) { Task { await set(stop: stop) } }
     /// Waits for the controller's answer. Used by Shortcuts, which must report the real outcome.
@@ -41,7 +44,9 @@ struct Preset: Identifiable, Equatable {
         busy = true
         // The BIOS call can take a few tenths of a second: keep it off the UI thread.
         let r = await Task.detached { Self.call(command) }.value
+        let changed = stop != r.stop
         kext = r.found; start = r.start; stop = r.stop; busy = false
+        if changed { onChange?() }
         if !r.found { error = "SogliaBatteria.kext non è caricato." }
         else if r.code != kIOReturnSuccess {
             error = (writing ? "Soglia non impostata" : "Lettura non riuscita") + String(format: " (0x%08x).", UInt32(bitPattern: r.code))

@@ -46,6 +46,18 @@ eseguirle ("non ha potuto comunicare con l'app"). Basta un Apple ID gratuito:
 Un'app firmata così contiene il nome del tuo certificato: non condividere quella copia. `SIGN_IDENTITY=- ./app/build.sh`
 ne crea una con firma locale. Senza certificato, tutto il resto dell'app funziona.
 
+## Pulsanti nel Centro di Controllo
+
+Dalla versione 1.5 c'è un pulsante per ogni preset (macOS 26). Apri il Centro di Controllo, scegli Modifica controlli,
+cerca "Soglia" e aggiungi quelli che vuoi. Il pulsante del preset attivo è acceso; cliccarlo di nuovo non cambia nulla,
+per lasciarlo scegline un altro. I pulsanti e l'icona nella barra dei menu si aggiornano a vicenda.
+
+Serve Xcode completo; i pulsanti sono stati provati solo con una firma Apple Development (i passaggi sono qui sopra).
+
+macOS esegue questi pulsanti in un'estensione isolata (sandbox), da cui i comandi a un kext sono bloccati. L'estensione chiede
+quindi una sola eccezione, `(allow iokit-set-properties)`, in [`Controlli.entitlements`](app/Controlli/Controlli.entitlements).
+L'app in sé non ha permessi speciali.
+
 ## ⚠️ Da leggere prima
 
 **Non è testato su nessun altro portatile.**
@@ -65,7 +77,8 @@ Cosa è stato verificato, con l'alimentatore collegato:
 - limite al 70% con la batteria all'80%: la carica si ferma entro 10 secondi; di nuovo al 100%: riparte;
 - i valori fuori dall'intervallo ammesso vengono rifiutati;
 - il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta);
-- le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi.
+- le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi;
+- i pulsanti del Centro di Controllo cambiano il limite e restano allineati con l'app nella barra dei menu.
 
 Non verificato: se Windows vede un limite impostato da macOS (uno impostato da Linux
 era rimasto valido su macOS); l'azione dei profili eseguita da Comandi Rapidi, Siri e Spotlight.
@@ -99,8 +112,8 @@ Il limite lo conserva il controller del portatile; l'app non lo memorizza mai.
 ## Compilazione e installazione
 
 Servono gli Xcode Command Line Tools e macOS 14 o successivo (provato su 26). Con Xcode completo l'app ha anche l'icona
-a livelli di macOS 26 (chiara, scura, colorata e trasparente) e le azioni per Comandi Rapidi; senza, un'icona piatta e
-nessuna azione.
+a livelli di macOS 26 (chiara, scura, colorata e trasparente), le azioni per Comandi Rapidi e i pulsanti del Centro di
+Controllo; senza, un'icona piatta e nient'altro di questo.
 
 ```bash
 ./fetch-deps.sh     # MacKernelSDK (commit 05094e5) in deps/

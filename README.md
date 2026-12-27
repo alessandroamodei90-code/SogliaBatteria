@@ -46,6 +46,18 @@ to run them ("could not communicate with the app"). A free Apple ID is enough:
 An app signed this way carries the name of your certificate: do not share that copy. `SIGN_IDENTITY=- ./app/build.sh`
 makes one with a local signature. Without a certificate everything else in the app works.
 
+## Control Center buttons
+
+Since version 1.5 there is one button for each preset (macOS 26). Open Control Center, choose to edit the controls, search
+for "Soglia" and add the ones you want. The button of the active preset is on; clicking it again changes nothing, choose
+another preset instead. The buttons and the menu bar icon follow each other.
+
+They need the full Xcode and were tested only with an Apple Development signature (the steps are above).
+
+macOS runs these buttons in a sandboxed extension, where commands to a kext are blocked. The extension therefore asks for one
+exception, `(allow iokit-set-properties)`, in [`Controlli.entitlements`](app/Controlli/Controlli.entitlements). The app
+itself has no special permissions.
+
 ## ⚠️ Read this first
 
 **Not tested on any other laptop.**
@@ -65,7 +77,8 @@ What was checked there, with the charger connected:
 - limit at 70% with the battery at 80%: charging stops within 10 seconds; back to 100%: it starts again;
 - values outside the allowed range are refused;
 - the limit was still set after a lid sleep (checked once);
-- the read and set actions run from the Shortcuts app.
+- the read and set actions run from the Shortcuts app;
+- the Control Center buttons change the limit, and stay in step with the menu bar app.
 
 Not checked: whether Windows sees a limit set from macOS (one set from Linux
 did carry over to macOS); the preset action run from the Shortcuts app, Siri and Spotlight.
@@ -99,7 +112,8 @@ The limit is kept by the laptop's embedded controller; the app never stores it.
 ## Build and install
 
 Needs the Xcode Command Line Tools and macOS 14 or later (tested on 26). With the full Xcode the app also gets the layered
-macOS 26 icon (light, dark, tinted and clear) and the Shortcuts actions; without it, a flat icon and no actions.
+macOS 26 icon (light, dark, tinted and clear), the Shortcuts actions and the Control Center buttons; without it, a flat icon
+and neither of the other two.
 
 ```bash
 ./fetch-deps.sh     # MacKernelSDK (commit 05094e5) into deps/
