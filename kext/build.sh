@@ -1,7 +1,7 @@
 #!/bin/bash
 # Builds SogliaBatteria.kext. Needs MacKernelSDK: run ../fetch-deps.sh, or point to it with SDK=...
 set -euo pipefail
-H="$(cd "$(dirname "$0")" && pwd)"; N=SogliaBatteria; V=1.0.0
+H="$(cd "$(dirname "$0")" && pwd)"; N=SogliaBatteria; V=1.1.0
 SDK=${SDK:-$H/../deps/MacKernelSDK}; B="$H/../build"; O="$B/$N.kext/Contents"
 rm -rf "$B/$N.kext" "$B/obj"; mkdir -p "$O/MacOS" "$B/obj"
 F=(-arch x86_64 -O2 -fno-builtin -fno-common -mno-red-zone -fno-stack-protector -fno-asynchronous-unwind-tables -nostdinc

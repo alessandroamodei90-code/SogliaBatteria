@@ -20,6 +20,11 @@ struct Preset: Identifiable, Equatable {
     @Published var charge: Int?
     @Published var plugged = false
     @Published var charging = false
+    @Published var fnLock: Bool?
+    /// The Fn+P mode. nil when the kext is older than 1.1 or the controller does not answer: the switch is then hidden.
+    @Published var performance: Bool?
+    @Published var modeBusy = false
+    @Published var modeError: String?
 
     /// Charging restarts 5 points below the stop level, to avoid micro-cycles.
     nonisolated static func start(for stop: Int) -> Int { max(40, stop - 5) }
@@ -51,6 +56,39 @@ struct Preset: Identifiable, Equatable {
         else if r.code != kIOReturnSuccess {
             error = (writing ? "Soglia non impostata" : "Lettura non riuscita") + String(format: " (0x%08x).", UInt32(bitPattern: r.code))
         } else { error = nil }
+    }
+
+    private struct Controls: Sendable { var code = kIOReturnNoDevice, performance: Int?, fnLock: Int? }
+    private func show(_ r: Controls) { performance = r.performance.map { $0 == 1 }; fnLock = r.fnLock.map { $0 == 1 } }
+
+    func readControls() async {
+        guard !modeBusy else { return }
+        let r = await Task.detached { Self.controls(["ReadControls": true]) }.value
+        if !modeBusy { show(r) }
+    }
+    /// Turning it on needs the charger, as in Huawei's own program. Turning it off is always allowed.
+    func setPerformance(_ on: Bool) async {
+        readBattery()
+        if on && !plugged { modeError = "Collega l'alimentatore per attivare le prestazioni."; return }
+        await setControl("PerformanceMode", on ? 1 : 0)
+    }
+    func setControl(_ name: String, _ value: Int) async {
+        guard !modeBusy else { return }
+        modeBusy = true
+        let r = await Task.detached { Self.controls([name: value]) }.value
+        modeBusy = false
+        show(r)
+        modeError = r.code == kIOReturnSuccess ? nil : "Il computer non ha accettato la modifica" + String(format: " (0x%08x).", UInt32(bitPattern: r.code))
+    }
+    nonisolated private static func controls(_ command: [String: Any]) -> Controls {
+        let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("SogliaBatteria"))
+        guard service != 0 else { return Controls() }
+        defer { IOObjectRelease(service) }
+        let code = IORegistryEntrySetCFProperties(service, command as CFDictionary)
+        func number(_ key: String) -> Int? {
+            (IORegistryEntryCreateCFProperty(service, key as CFString, nil, 0)?.takeRetainedValue() as? NSNumber)?.intValue
+        }
+        return Controls(code: code, performance: number("PerformanceMode"), fnLock: number("FnLock"))
     }
 
     private struct Reply: Sendable { var found = false, code = kIOReturnNoDevice, start: Int?, stop: Int? }

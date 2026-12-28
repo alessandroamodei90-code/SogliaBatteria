@@ -7,6 +7,8 @@ It is made of a small kext and a menu bar app, "Soglia Batteria" (Italian for "b
 
 <img src="docs/panel.png" width="300" alt="The app's panel with the three presets and the custom slider">
 
+<sub>Picture from version 1.5, before the controls described below.</sub>
+
 | Preset | Charging stops at | Restarts below |
 |---|---|---|
 | Sempre collegato (always plugged in) | 70% | 65% |
@@ -58,6 +60,31 @@ macOS runs these buttons in a sandboxed extension, where commands to a kext are 
 exception, `(allow iokit-set-properties)`, in [`Controlli.entitlements`](app/Controlli/Controlli.entitlements). The app
 itself has no special permissions.
 
+## Performance mode, Fn lock, fans and temperatures
+
+Kext 1.1 and app 1.6 add the other commands of the same BIOS interface that turned out to be useful on this laptop:
+
+| Function | Where | Result on the D16 2024 |
+|---|---|---|
+| Performance mode (same as Fn+P) | switch in the app | Works, but **it only speeds up the fans**: see below |
+| Fn lock | switch in the app | The controller accepts it and reads it back; the effect on the keys was not checked |
+| Speed of the two fans | [Sensori](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/tree/main/Sensori) 1.6 | Works |
+| Battery, memory, charger, USB-C, keyboard and air outlet temperatures | Sensori 1.6 | Works |
+
+A switch appears only if the controller answers. The app turns performance mode on only with the charger connected.
+
+**What performance mode does here.** 13 minutes of full load on 12 threads, average of the last 2 minutes of each phase
+([data](misure/prestazioni-20261228.txt)):
+
+| Phase | CPU power | Fans (rpm) |
+|---|---|---|
+| Off, 4 min | 34.9 W | 2915 / 2668 |
+| On, 5 min | 34.9 W | 3180 / 3060 |
+| Off, 4 min | 33.7 W | 2880 / 2580 |
+
+The power limit stays at about 35 W, so there is no gain in speed. At equal power the CPU was about 2–4 °C cooler, a less
+certain figure because temperatures swing. Loads under 90 seconds showed no difference. Other models may behave differently.
+
 ## ⚠️ Read this first
 
 **Not tested on any other laptop.**
@@ -78,17 +105,19 @@ What was checked there, with the charger connected:
 - values outside the allowed range are refused;
 - the limit was still set after a lid sleep (checked once);
 - the read and set actions run from the Shortcuts app;
-- the Control Center buttons change the limit, and stay in step with the menu bar app.
+- the Control Center buttons change the limit, and stay in step with the menu bar app;
+- kext 1.1: fans and temperatures answer, performance mode and Fn lock can be set, read back and restored.
 
 Not checked: whether Windows sees a limit set from macOS (one set from Linux
-did carry over to macOS); the preset action run from the Shortcuts app, Siri and Spotlight.
+did carry over to macOS); sleep with kext 1.1; the preset action run from the Shortcuts app, Siri and Spotlight.
 
 Good to know:
 
 - **Above the limit the laptop runs from the battery even with the charger connected** (about 1 A was measured over
   about a minute; it presumably stops at the limit). A percentage that goes down after choosing 70% is not a fault.
 - Percentages are the battery's real ones. macOS shows 3–4 points more, unless [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) is installed.
-- No administrator password is needed: any program running on the Mac can change the limit, only between 50% and 100%.
+- No administrator password is needed: any program running on the Mac can change the limit, only between 50% and 100%,
+  and switch performance mode and Fn lock.
 
 ## How it works
 
@@ -99,9 +128,17 @@ The BIOS has a WMI device, `\_SB.WMI1` (`PNP0C14`, `_UID` `HWMI`). The kext atta
 |---|---|
 | `03 11` | read the thresholds |
 | `03 10 start stop` | set the thresholds |
+| `04 0E` / `04 0F value` | read / set performance mode (0 or 1) |
+| `04 06` / `04 07 value` | read / set Fn lock (1 off, 2 on) |
+| `02 08 fan` | speed of fan 0 or 1, in rpm |
+| `02 02 sensor` | temperature of a sensor |
 
-The kext reads at boot and writes only when asked, then reads the values back. It has no timers and no power management
-code. The current values are in the I/O Registry:
+The sensor names come from the BIOS itself: this laptop's SSDT describes each one (for example `0x0B` is "DDR NTC").
+On another model they may differ.
+
+At boot the kext reads only the thresholds. Everything else happens on request, and every write is read back. Fans are read at
+most once every 1.5 seconds and temperatures once every 4, because each command keeps the controller busy for at least 10 ms.
+It has no timers and no power management code. The current values are in the I/O Registry:
 
 ```bash
 ioreg -rc SogliaBatteria -w0
@@ -121,7 +158,8 @@ and neither of the other two.
 ./app/build.sh      # -> /Applications/Soglia Batteria.app
 ```
 
-The compiled kext is also in the [Releases](../../releases) page; the app has to be built with `./app/build.sh`.
+The [Releases](../../releases) page has the compiled kext 1.0.0, which sets the charge limit only: build 1.1 from the source for the
+other functions. The app has to be built with `./app/build.sh`.
 
 1. Copy `SogliaBatteria.kext` to `EFI/OC/Kexts` and add it to `Kernel → Add` in `config.plist`. The script does both and
    saves the old `config.plist` (it takes the kext from `build/`):
@@ -133,12 +171,24 @@ The compiled kext is also in the [Releases](../../releases) page; the app has to
 2. Reboot and run `bash controlla.sh`: it shows whether the kext is loaded and which thresholds it reads.
 3. Open "Soglia Batteria" and pick a preset.
 
+To read everything kext 1.1 offers from the Terminal:
+
+```bash
+clang controlla-wmi.c -framework IOKit -framework CoreFoundation -o build/controlla-wmi
+build/controlla-wmi
+```
+
+If the kext is already installed, `aggiorna-kext.sh` replaces only the kext and leaves `config.plist` alone. Keep a copy of the
+old one as `build/SogliaBatteria-1.0.0.kext`: `--annulla` puts it back.
+
 To remove it: `bash installa-efi.sh prova --annulla /path/to/EFI/OC`.
 
 ## Credits
 
 - The Linux [huawei-wmi](https://github.com/torvalds/linux/blob/master/drivers/platform/x86/huawei-wmi.c) driver by
   Ayman Bagabas: it documents the same WMI commands. No code was taken from it.
+- [HuaweiWMI-macOS](https://github.com/Miemdert/HuaweiWMI-macOS) by Miemdert: it showed that the fan, temperature and
+  performance mode commands work on this model. No code was taken from it.
 - [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK) by Acidanthera: kernel headers.
 
 Written for the [Hackintosh-Tahoe-Matebook-D16-2024](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024)

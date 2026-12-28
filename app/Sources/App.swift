@@ -33,6 +33,7 @@ struct Panel: View {
             }
             .padding(12).glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .disabled(!model.kext || model.busy)
+            controls
             if let e = model.error {
                 Label(e, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -51,7 +52,36 @@ struct Panel: View {
         .frame(width: 300)
         .onAppear { model.refresh() }
         .onChange(of: model.stop, initial: true) { _, v in if let v, v >= 50 { custom = Double(v) } }
-        .task { while !Task.isCancelled { model.readBattery(); try? await Task.sleep(for: .seconds(5)) } }
+        .task { while !Task.isCancelled { model.readBattery(); await model.readControls(); try? await Task.sleep(for: .seconds(5)) } }
+    }
+
+    /// Each control is shown only if the laptop's controller answers for it.
+    @ViewBuilder private var controls: some View {
+        if model.performance != nil || model.fnLock != nil {
+            VStack(alignment: .leading, spacing: 10) {
+                if let on = model.performance {
+                    VStack(alignment: .leading, spacing: 3) {
+                        toggle("Modalità prestazioni", "gauge.with.dots.needle.67percent", on) { await model.setPerformance($0) }
+                            .disabled(!on && !model.plugged)
+                        note(!on && !model.plugged ? "Disponibile con l'alimentatore collegato" : "Come Fn+P: ventole più veloci sotto sforzo, stessa potenza")
+                    }
+                }
+                if let on = model.fnLock {
+                    toggle("Blocco Fn", "fn", on) { await model.setControl("FnLock", $0 ? 1 : 0) }
+                }
+                if let e = model.modeError { note(e) }
+            }
+            .disabled(model.modeBusy)
+            .padding(12).glass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+    }
+    private func note(_ t: String) -> some View {
+        Text(t).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+    private func toggle(_ name: String, _ symbol: String, _ on: Bool, _ set: @escaping (Bool) async -> Void) -> some View {
+        Toggle(isOn: Binding(get: { on }, set: { v in Task { await set(v) } })) {
+            Label(name, systemImage: symbol).frame(maxWidth: .infinity, alignment: .leading)
+        }.toggleStyle(.switch)
     }
 
     private func row(_ p: Preset) -> some View {
@@ -93,6 +123,7 @@ struct Panel: View {
         let m = Soglia(); m.readBattery()
         if i + 2 < a.count, let v = Int(a[i + 2]) { m.kext = true; m.stop = v; m.start = Soglia.start(for: v) }
         else { m.error = "SogliaBatteria.kext non è caricato." }
+        if a.contains("--prestazioni") { m.performance = true; m.fnLock = false; m.plugged = true }
         _ = NSApplication.shared
         let host = NSHostingView(rootView: Panel(model: m).background(Color(nsColor: .windowBackgroundColor)))
         let w = NSWindow(contentRect: NSRect(origin: NSPoint(x: -5000, y: -5000), size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
