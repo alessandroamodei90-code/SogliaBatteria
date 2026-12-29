@@ -6,7 +6,7 @@
 # Tools alone the app still builds, with the flat icon and without the actions.
 set -euo pipefail
 cd "$(dirname "$0")"
-V=1.6; BUILD=7
+V=1.7; BUILD=8
 T="$(uname -m)-apple-macos14.0"; B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
 N="Soglia Batteria"; A="$B/$N.app"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 X="$(xcode-select -p)"; FULL=""; xcrun -f actool >/dev/null 2>&1 && xcrun -f appintentsmetadataprocessor >/dev/null 2>&1 && FULL=1

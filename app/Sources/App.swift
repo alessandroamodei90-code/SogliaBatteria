@@ -17,6 +17,10 @@ struct Panel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.stop.map { "Limite di carica: \($0)%" } ?? "Limite di carica: –").font(.headline)
                 Text(status).font(.subheadline).foregroundStyle(.secondary)
+                if !model.plugged {
+                    Text("Durata stimata: \(model.minutesLeft.map { "circa " + Soglia.duration($0) } ?? "calcolo in corso…")")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
                 if let s = model.start, let e = model.stop, e > s {
                     Text("Riparte sotto il \(s)%").font(.subheadline).foregroundStyle(.secondary)
                 }

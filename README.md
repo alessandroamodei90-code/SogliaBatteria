@@ -7,7 +7,7 @@ It is made of a small kext and a menu bar app, "Soglia Batteria" (Italian for "b
 
 <img src="docs/panel.png" width="300" alt="The app's panel with the three presets and the custom slider">
 
-<sub>Picture from version 1.5, before the controls described below.</sub>
+<sub>Picture from version 1.5, before the controls and the estimated battery life described below.</sub>
 
 | Preset | Charging stops at | Restarts below |
 |---|---|---|
@@ -85,6 +85,13 @@ A switch appears only if the controller answers. The app turns performance mode 
 The power limit stays at about 35 W, so there is no gain in speed. At equal power the CPU was about 2–4 °C cooler, a less
 certain figure because temperatures swing. Loads under 90 seconds showed no difference. Other models may behave differently.
 
+## Estimated battery life
+
+Since version 1.7, on battery power, the panel shows the time left ("Durata stimata") under the charge. It is macOS's own
+estimate, the same one `pmset -g batt` prints. The battery driver's value was not used because it jumps with every reading.
+The line is hidden with the charger connected, and says "calcolo in corso…" (calculating) while macOS has no estimate yet.
+It assumes you keep using the laptop as in the last few minutes, so take it as a rough guide.
+
 ## ⚠️ Read this first
 
 **Not tested on any other laptop.**
@@ -98,7 +105,7 @@ certain figure because temperatures swing. Loads under 90 seconds showed no diff
 To check another MateBook, see whether `ioreg -rn WMI1 -w0` shows `"_UID" = "HWMI"`. If it does, try from a USB stick
 and make sure charging really stops at the limit. Reports are welcome in the issues.
 
-What was checked there, with the charger connected:
+What was checked there, with the charger connected unless noted:
 
 - the limit is read at boot, and survives a restart;
 - limit at 70% with the battery at 80%: charging stops within 10 seconds; back to 100%: it starts again;
@@ -106,10 +113,12 @@ What was checked there, with the charger connected:
 - the limit was still set after a lid sleep (checked once);
 - the read and set actions run from the Shortcuts app;
 - the Control Center buttons change the limit, and stay in step with the menu bar app;
+- on battery power, a test picture of the 1.7 panel showed the same time left as `pmset`;
 - kext 1.1: fans and temperatures answer, performance mode and Fn lock can be set, read back and restored.
 
 Not checked: whether Windows sees a limit set from macOS (one set from Linux
-did carry over to macOS); sleep with kext 1.1; the preset action run from the Shortcuts app, Siri and Spotlight.
+did carry over to macOS); sleep with kext 1.1; the time left while plugging and
+unplugging the charger; the preset action run from the Shortcuts app, Siri and Spotlight.
 
 Good to know:
 

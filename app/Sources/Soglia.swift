@@ -1,5 +1,6 @@
 import Foundation
 import IOKit
+import IOKit.ps
 
 struct Preset: Identifiable, Equatable {
     let id: String, name: String, detail: String, symbol: String, stop: Int
@@ -20,6 +21,8 @@ struct Preset: Identifiable, Equatable {
     @Published var charge: Int?
     @Published var plugged = false
     @Published var charging = false
+    /// Minutes left on battery. nil on the charger, or while macOS is still working it out.
+    @Published var minutesLeft: Int?
     @Published var fnLock: Bool?
     /// The Fn+P mode. nil when the kext is older than 1.1 or the controller does not answer: the switch is then hidden.
     @Published var performance: Bool?
@@ -114,5 +117,14 @@ struct Preset: Identifiable, Equatable {
         }
         plugged = value("ExternalConnected") as? Bool ?? false
         charging = value("IsCharging") as? Bool ?? false
+        minutesLeft = plugged ? nil : Self.minutes(IOPSGetTimeRemainingEstimate())
+    }
+
+    /// macOS's own estimate: steadier than the driver's, which jumps with every current reading.
+    /// Negative values mean "unknown" (-1) or "on the charger" (-2).
+    nonisolated static func minutes(_ seconds: Double) -> Int? { seconds > 0 ? Int((seconds / 60).rounded()) : nil }
+    nonisolated static func duration(_ minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        return h == 0 ? "\(m) min" : m == 0 ? "\(h) h" : "\(h) h \(m) min"
     }
 }

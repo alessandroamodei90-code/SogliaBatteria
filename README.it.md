@@ -7,7 +7,7 @@ Imposta il **limite di ricarica di un Huawei MateBook da macOS**, come i preset 
 
 <img src="docs/panel.png" width="300" alt="Il pannello dell'app con i tre preset e il cursore personalizzato">
 
-<sub>Immagine della versione 1.5, prima dei comandi descritti più sotto.</sub>
+<sub>Immagine della versione 1.5, prima dei comandi e della durata stimata descritti più sotto.</sub>
 
 | Preset | La carica si ferma al | Riparte sotto il |
 |---|---|---|
@@ -86,6 +86,13 @@ Il limite di potenza resta a circa 35 W, quindi la velocità non aumenta. A pari
 2–4 °C, un dato meno certo perché le temperature oscillano. Con carichi sotto i 90 secondi non si è vista differenza. Altri
 modelli possono comportarsi diversamente.
 
+## Durata stimata della batteria
+
+Dalla versione 1.7, quando il portatile va a batteria, il pannello mostra sotto la carica il tempo che resta ("Durata
+stimata"). È la stima di macOS, la stessa che scrive `pmset -g batt`. Il valore del driver della batteria non è stato usato
+perché salta a ogni lettura. La riga è nascosta con l'alimentatore collegato e dice "calcolo in corso…" finché macOS non ha
+una stima. Vale se continui a usare il portatile come negli ultimi minuti: prendila come indicazione di massima.
+
 ## ⚠️ Da leggere prima
 
 **Non è testato su nessun altro portatile.**
@@ -99,7 +106,7 @@ modelli possono comportarsi diversamente.
 Per controllare un altro MateBook, guarda se `ioreg -rn WMI1 -w0` mostra `"_UID" = "HWMI"`. Se c'è, prova da una
 chiavetta e verifica che la carica si fermi davvero al limite. Le segnalazioni sono benvenute nelle issue.
 
-Cosa è stato verificato, con l'alimentatore collegato:
+Cosa è stato verificato, con l'alimentatore collegato se non indicato diversamente:
 
 - il limite viene letto all'avvio e resta dopo un riavvio;
 - limite al 70% con la batteria all'80%: la carica si ferma entro 10 secondi; di nuovo al 100%: riparte;
@@ -107,10 +114,12 @@ Cosa è stato verificato, con l'alimentatore collegato:
 - il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta);
 - le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi;
 - i pulsanti del Centro di Controllo cambiano il limite e restano allineati con l'app nella barra dei menu;
+- a batteria, un'immagine di prova del pannello della 1.7 mostrava lo stesso tempo residuo di `pmset`;
 - kext 1.1: ventole e temperature rispondono; modalità prestazioni e blocco Fn si impostano, si rileggono e si ripristinano.
 
 Non verificato: se Windows vede un limite impostato da macOS (uno impostato da Linux
-era rimasto valido su macOS); lo stop con il kext 1.1; l'azione dei profili eseguita da Comandi Rapidi, Siri e Spotlight.
+era rimasto valido su macOS); lo stop con il kext 1.1; la durata stimata mentre si collega e
+scollega l'alimentatore; l'azione dei profili eseguita da Comandi Rapidi, Siri e Spotlight.
 
 Da sapere:
 
