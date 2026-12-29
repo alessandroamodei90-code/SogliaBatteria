@@ -7,7 +7,7 @@ Imposta il **limite di ricarica di un Huawei MateBook da macOS**, come i preset 
 
 <img src="docs/panel.png" width="300" alt="Il pannello dell'app con i tre preset e il cursore personalizzato">
 
-<sub>Immagine della versione 1.5, prima dei comandi e della durata stimata descritti più sotto.</sub>
+<sub>Versione 1.7 a batteria, disegnata senza l'effetto Liquid Glass.</sub>
 
 | Preset | La carica si ferma al | Riparte sotto il |
 |---|---|---|
@@ -115,10 +115,11 @@ Cosa è stato verificato, con l'alimentatore collegato se non indicato diversame
 - le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi;
 - i pulsanti del Centro di Controllo cambiano il limite e restano allineati con l'app nella barra dei menu;
 - a batteria, un'immagine di prova del pannello della 1.7 mostrava lo stesso tempo residuo di `pmset`;
+- kext 1.1: stop e risveglio regolari (fino a 5 h 25 min a batteria);
 - kext 1.1: ventole e temperature rispondono; modalità prestazioni e blocco Fn si impostano, si rileggono e si ripristinano.
 
 Non verificato: se Windows vede un limite impostato da macOS (uno impostato da Linux
-era rimasto valido su macOS); lo stop con il kext 1.1; la durata stimata mentre si collega e
+era rimasto valido su macOS); la durata stimata mentre si collega e
 scollega l'alimentatore; l'azione dei profili eseguita da Comandi Rapidi, Siri e Spotlight.
 
 Da sapere:
@@ -169,8 +170,8 @@ Controllo; senza, un'icona piatta e nient'altro di questo.
 ./app/build.sh      # -> /Applications/Soglia Batteria.app
 ```
 
-La pagina [Releases](../../releases) contiene il kext compilato 1.0.0, che imposta solo il limite di ricarica: per le altre funzioni
-compila la 1.1 dai sorgenti. L'app va compilata con `./app/build.sh`.
+La pagina [Releases](../../releases) contiene il kext compilato. La versione 1.0.0 imposta solo il limite di ricarica; per le altre
+funzioni serve la 1.1.0, che puoi anche compilare dai sorgenti. L'app va compilata con `./app/build.sh`.
 
 1. Copia `SogliaBatteria.kext` in `EFI/OC/Kexts` e aggiungilo a `Kernel → Add` in `config.plist`. Lo script fa entrambe
    le cose e salva il vecchio `config.plist` (prende il kext da `build/`):

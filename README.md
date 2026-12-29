@@ -7,7 +7,7 @@ It is made of a small kext and a menu bar app, "Soglia Batteria" (Italian for "b
 
 <img src="docs/panel.png" width="300" alt="The app's panel with the three presets and the custom slider">
 
-<sub>Picture from version 1.5, before the controls and the estimated battery life described below.</sub>
+<sub>Version 1.7 on battery power, drawn without the Liquid Glass effect.</sub>
 
 | Preset | Charging stops at | Restarts below |
 |---|---|---|
@@ -114,10 +114,11 @@ What was checked there, with the charger connected unless noted:
 - the read and set actions run from the Shortcuts app;
 - the Control Center buttons change the limit, and stay in step with the menu bar app;
 - on battery power, a test picture of the 1.7 panel showed the same time left as `pmset`;
+- kext 1.1: the laptop sleeps and wakes normally (up to 5 h 25 min on battery);
 - kext 1.1: fans and temperatures answer, performance mode and Fn lock can be set, read back and restored.
 
 Not checked: whether Windows sees a limit set from macOS (one set from Linux
-did carry over to macOS); sleep with kext 1.1; the time left while plugging and
+did carry over to macOS); the time left while plugging and
 unplugging the charger; the preset action run from the Shortcuts app, Siri and Spotlight.
 
 Good to know:
@@ -167,8 +168,8 @@ and neither of the other two.
 ./app/build.sh      # -> /Applications/Soglia Batteria.app
 ```
 
-The [Releases](../../releases) page has the compiled kext 1.0.0, which sets the charge limit only: build 1.1 from the source for the
-other functions. The app has to be built with `./app/build.sh`.
+The [Releases](../../releases) page has the compiled kext. Version 1.0.0 sets the charge limit only; the other functions need 1.1.0,
+which you can also build from the source. The app has to be built with `./app/build.sh`.
 
 1. Copy `SogliaBatteria.kext` to `EFI/OC/Kexts` and add it to `Kernel → Add` in `config.plist`. The script does both and
    saves the old `config.plist` (it takes the kext from `build/`):
