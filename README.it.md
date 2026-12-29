@@ -7,7 +7,7 @@ Imposta il **limite di ricarica di un Huawei MateBook da macOS**, come i preset 
 
 <img src="docs/panel.png" width="300" alt="Il pannello dell'app con i tre preset e il cursore personalizzato">
 
-<sub>Versione 1.7 a batteria, disegnata senza l'effetto Liquid Glass.</sub>
+<sub>Versione 1.7 a batteria.</sub>
 
 | Preset | La carica si ferma al | Riparte sotto il |
 |---|---|---|

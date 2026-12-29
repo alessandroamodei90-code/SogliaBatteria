@@ -7,7 +7,7 @@ It is made of a small kext and a menu bar app, "Soglia Batteria" (Italian for "b
 
 <img src="docs/panel.png" width="300" alt="The app's panel with the three presets and the custom slider">
 
-<sub>Version 1.7 on battery power, drawn without the Liquid Glass effect.</sub>
+<sub>Version 1.7 on battery power.</sub>
 
 | Preset | Charging stops at | Restarts below |
 |---|---|---|
