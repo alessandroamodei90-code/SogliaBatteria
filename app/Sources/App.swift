@@ -67,7 +67,8 @@ struct Panel: View {
                     VStack(alignment: .leading, spacing: 3) {
                         toggle("Modalità prestazioni", "gauge.with.dots.needle.67percent", on) { await model.setPerformance($0) }
                             .disabled(!on && !model.plugged)
-                        note(!on && !model.plugged ? "Disponibile con l'alimentatore collegato" : "Come Fn+P: ventole più veloci sotto sforzo, stessa potenza")
+                        note(!on && !model.plugged ? "Disponibile con l'alimentatore collegato; a batteria si spegne da sola" : model.turboLinked ? "Turbo pieno fino a 4,4 GHz e ventole più veloci sotto sforzo"
+                                : "Come Fn+P: ventole più veloci sotto sforzo, stessa potenza")
                     }
                 }
                 if let on = model.fnLock {
@@ -122,12 +123,15 @@ struct Panel: View {
             // keep the Control Center buttons and the menu bar in step, whoever changes the limit
             if #available(macOS 26.0, *) { Soglia.shared.onChange = { ControlCenter.shared.reloadAllControls() } }
             Avviso.ascolta { Soglia.shared.refresh() }
+            NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { Soglia.shared.stopTurboRule() }
+            }
             return
         }
         let m = Soglia(); m.readBattery()
         if i + 2 < a.count, let v = Int(a[i + 2]) { m.kext = true; m.stop = v; m.start = Soglia.start(for: v) }
         else { m.error = "SogliaBatteria.kext non è caricato." }
-        if a.contains("--prestazioni") { m.performance = true; m.fnLock = false; m.plugged = true }
+        if a.contains("--prestazioni") { m.performance = true; m.fnLock = false; m.plugged = true; m.turboLinked = a.contains("--turbo") }
         _ = NSApplication.shared
         let host = NSHostingView(rootView: Panel(model: m).background(Color(nsColor: .windowBackgroundColor)))
         let w = NSWindow(contentRect: NSRect(origin: NSPoint(x: -5000, y: -5000), size: host.fittingSize), styleMask: .borderless, backing: .buffered, defer: false)
@@ -159,7 +163,7 @@ struct Panel: View {
             Image(nsImage: BarIcon.image(model.stop))
                 .accessibilityLabel(BarIcon.label(model.stop))
                 .help(BarIcon.label(model.stop))
-                .task { model.refresh() }     // read the real threshold at launch
+                .task { model.refresh(); await model.readControls(); model.watchPower() }     // real threshold at launch, and the turbo in step with the mode
         }
         .menuBarExtraStyle(.window)
     }

@@ -66,14 +66,16 @@ Kext 1.1 and app 1.6 add the other commands of the same BIOS interface that turn
 
 | Function | Where | Result on the D16 2024 |
 |---|---|---|
-| Performance mode (same as Fn+P) | switch in the app | Works, but **it only speeds up the fans**: see below |
+| Performance mode (same as Fn+P) | switch in the app | Works. By itself **it only speeds up the fans**; with TurboHWP it also switches the full CPU turbo: see below |
 | Fn lock | switch in the app | The controller accepts it and reads it back; the effect on the keys was not checked |
 | Speed of the two fans | [Sensori](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/tree/main/Sensori) 1.6 | Works |
 | Battery, memory, charger, USB-C, keyboard and air outlet temperatures | Sensori 1.6 | Works |
 
 A switch appears only if the controller answers. The app turns performance mode on only with the charger connected.
+Since version 1.9 it also turns it off about 2 seconds after the charger is unplugged. It stays off when the charger comes back:
+you turn it on again.
 
-**What performance mode does here.** 13 minutes of full load on 12 threads, average of the last 2 minutes of each phase
+**What performance mode does by itself.** 13 minutes of full load on 12 threads, average of the last 2 minutes of each phase
 ([data](misure/prestazioni-20261228.txt)):
 
 | Phase | CPU power | Fans (rpm) |
@@ -84,6 +86,30 @@ A switch appears only if the controller answers. The app turns performance mode 
 
 The power limit stays at about 35 W, so there is no gain in speed. At equal power the CPU was about 2–4 °C cooler, a less
 certain figure because temperatures swing. Loads under 90 seconds showed no difference. Other models may behave differently.
+
+### Full turbo with TurboHWP
+
+On this processor macOS keeps the fast cores at 3.4 GHz instead of 4.4. [TurboHWP](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/tree/main/TurboHWP) removes that
+limit. With its version 0.1.3 or later, app 1.9 turns the full turbo on and off together with performance mode. Without
+TurboHWP, or with a version before 0.1.2, the switch works on the fans only.
+
+While the mode is on, the app looks at the CPU load once a second and decides how the power is shared:
+
+- **up to about 7 of the 12 logical cores busy:** full turbo;
+- **more than that:** macOS's own energy preference. At the 35 W limit the fast cores would otherwise take the power of the
+  efficient ones, which dropped to 1.2 GHz, and the whole CPU did about 13% less work than without turbo.
+
+| Busy threads | Fast cores, mode off | Fast cores, mode on | Work done |
+|---|---|---|---|
+| 1 | 3.39 GHz | 4.39 GHz | +28% (+48% CPU power) |
+| 4 | 3.39 GHz | 4.09 GHz | +21% (+46% CPU power) |
+| 12, at 35 W | 3.39 GHz | 3.49 GHz | about the same |
+
+A mixed sequence of real jobs (Swift and C++ compilation, compression) took 12% less time than with the turbo off. These are few
+runs on one laptop; programs with windows, video export and games were not tried. [Data](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/blob/main/TurboHWP/test/misure-20261231.txt).
+
+The app must be running: if it is closed with the mode on, the turbo stays on with macOS's preference, and a single core
+reaches about 3.8 GHz.
 
 ## Estimated battery life
 
@@ -113,6 +139,9 @@ What was checked there, with the charger connected unless noted:
 - the limit was still set after a lid sleep (checked once);
 - the read and set actions run from the Shortcuts app;
 - the Control Center buttons change the limit, and stay in step with the menu bar app;
+- app 1.9: the switch turns fans and turbo on, really unplugging the charger (checked with 1.8) turns both off, and they stay off when
+  it is plugged back in;
+- app 1.9: under load the energy preference changes within 1–2 seconds and goes back afterwards;
 - on battery power, a test picture of the 1.7 panel showed the same time left as `pmset`;
 - kext 1.1: the laptop sleeps and wakes normally (up to 5 h 25 min on battery);
 - kext 1.1: fans and temperatures answer, performance mode and Fn lock can be set, read back and restored.
@@ -127,7 +156,7 @@ Good to know:
   about a minute; it presumably stops at the limit). A percentage that goes down after choosing 70% is not a fault.
 - Percentages are the battery's real ones. macOS shows 3–4 points more, unless [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale) is installed.
 - No administrator password is needed: any program running on the Mac can change the limit, only between 50% and 100%,
-  and switch performance mode and Fn lock.
+  and switch performance mode, Fn lock and, with TurboHWP, the turbo.
 
 ## How it works
 

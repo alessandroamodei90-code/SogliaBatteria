@@ -66,14 +66,16 @@ Il kext 1.1 e l'app 1.6 aggiungono gli altri comandi della stessa interfaccia de
 
 | Funzione | Dove | Risultato sul D16 2024 |
 |---|---|---|
-| Modalità prestazioni (come Fn+P) | interruttore nell'app | Funziona, ma **accelera solo le ventole**: vedi sotto |
+| Modalità prestazioni (come Fn+P) | interruttore nell'app | Funziona. Da sola **accelera solo le ventole**; con TurboHWP comanda anche il turbo pieno della CPU: vedi sotto |
 | Blocco Fn | interruttore nell'app | Il controller lo accetta e lo rilegge; l'effetto sui tasti non è stato verificato |
 | Velocità delle due ventole | [Sensori](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/tree/main/Sensori) 1.6 | Funziona |
 | Temperature di batteria, memoria, circuito di ricarica, USB-C, tastiera e uscita aria | Sensori 1.6 | Funziona |
 
 Un interruttore compare solo se il controller risponde. L'app accende la modalità prestazioni solo con l'alimentatore collegato.
+Dalla versione 1.9 la spegne anche, circa 2 secondi dopo aver staccato l'alimentatore. Quando lo ricolleghi resta spenta: la
+riaccendi tu.
 
-**Cosa fa qui la modalità prestazioni.** 13 minuti di carico massimo su 12 thread, media degli ultimi 2 minuti di ogni fase
+**Cosa fa la modalità prestazioni da sola.** 13 minuti di carico massimo su 12 thread, media degli ultimi 2 minuti di ogni fase
 ([dati](misure/prestazioni-20261228.txt)):
 
 | Fase | Potenza CPU | Ventole (giri/min) |
@@ -85,6 +87,30 @@ Un interruttore compare solo se il controller risponde. L'app accende la modalit
 Il limite di potenza resta a circa 35 W, quindi la velocità non aumenta. A parità di potenza la CPU era più fresca di circa
 2–4 °C, un dato meno certo perché le temperature oscillano. Con carichi sotto i 90 secondi non si è vista differenza. Altri
 modelli possono comportarsi diversamente.
+
+### Turbo pieno con TurboHWP
+
+Su questo processore macOS tiene i core veloci a 3,4 GHz invece di 4,4. [TurboHWP](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/tree/main/TurboHWP) toglie quel
+limite. Con la sua versione 0.1.3 o successiva, l'app 1.9 accende e spegne il turbo pieno insieme alla modalità prestazioni. Senza
+TurboHWP, o con una versione precedente alla 0.1.2, l'interruttore agisce solo sulle ventole.
+
+Con la modalità accesa l'app guarda il carico della CPU una volta al secondo e decide come dividere la potenza:
+
+- **fino a circa 7 core logici occupati su 12:** turbo pieno;
+- **oltre:** la preferenza energetica di macOS. Al limite di 35 W i core veloci toglierebbero altrimenti la potenza a quelli
+  efficienti, che scendevano a 1,2 GHz, e la CPU intera faceva circa il 13% di lavoro in meno che senza turbo.
+
+| Thread al lavoro | Core veloci, modalità spenta | Core veloci, modalità accesa | Lavoro svolto |
+|---|---|---|---|
+| 1 | 3,39 GHz | 4,39 GHz | +28% (+48% di potenza CPU) |
+| 4 | 3,39 GHz | 4,09 GHz | +21% (+46% di potenza CPU) |
+| 12, a 35 W | 3,39 GHz | 3,49 GHz | circa uguale |
+
+Una sequenza mista di lavori veri (compilazione Swift e C++, compressione) ha richiesto il 12% di tempo in meno che con il turbo
+spento. Sono poche misure su un solo portatile; programmi con finestre, export video e giochi non sono stati provati. [Dati](https://github.com/alessandroamodei90-code/Hackintosh-Tahoe-Matebook-D16-2024/blob/main/TurboHWP/test/misure-20261231.txt).
+
+L'app deve restare aperta: se la chiudi con la modalità accesa, il turbo resta attivo con la preferenza di macOS e un core solo
+arriva a circa 3,8 GHz.
 
 ## Durata stimata della batteria
 
@@ -114,6 +140,9 @@ Cosa è stato verificato, con l'alimentatore collegato se non indicato diversame
 - il limite è rimasto impostato dopo uno stop col coperchio (verificato una volta);
 - le azioni di lettura e di impostazione funzionano dall'app Comandi Rapidi;
 - i pulsanti del Centro di Controllo cambiano il limite e restano allineati con l'app nella barra dei menu;
+- app 1.9: l'interruttore accende ventole e turbo; staccare davvero l'alimentatore (verificato con la 1.8) spegne entrambi, e restano
+  spenti quando lo si ricollega;
+- app 1.9: sotto carico la preferenza energetica cambia entro 1–2 secondi e poi torna com'era;
 - a batteria, un'immagine di prova del pannello della 1.7 mostrava lo stesso tempo residuo di `pmset`;
 - kext 1.1: stop e risveglio regolari (fino a 5 h 25 min a batteria);
 - kext 1.1: ventole e temperature rispondono; modalità prestazioni e blocco Fn si impostano, si rileggono e si ripristinano.
@@ -128,7 +157,7 @@ Da sapere:
   minuto; presumibilmente si ferma al limite). Se la percentuale cala dopo aver scelto 70%, non è un guasto.
 - Le percentuali sono quelle reali della batteria. macOS ne mostra 3–4 in più, a meno di installare [PercentualeReale](https://github.com/alessandroamodei90-code/PercentualeReale).
 - Non serve la password di amministratore: qualsiasi programma sul Mac può cambiare il limite, solo tra 50% e 100%,
-  e la modalità prestazioni e il blocco Fn.
+  e la modalità prestazioni, il blocco Fn e, con TurboHWP, il turbo.
 
 ## Come funziona
 

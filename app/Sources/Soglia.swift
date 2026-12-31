@@ -26,6 +26,8 @@ struct Preset: Identifiable, Equatable {
     @Published var fnLock: Bool?
     /// The Fn+P mode. nil when the kext is older than 1.1 or the controller does not answer: the switch is then hidden.
     @Published var performance: Bool?
+    /// True when TurboHWP.kext (0.1.2 or later) lets the app switch the full turbo: it then follows the performance mode.
+    @Published var turboLinked = false
     @Published var modeBusy = false
     @Published var modeError: String?
 
@@ -62,7 +64,21 @@ struct Preset: Identifiable, Equatable {
     }
 
     private struct Controls: Sendable { var code = kIOReturnNoDevice, performance: Int?, fnLock: Int? }
-    private func show(_ r: Controls) { performance = r.performance.map { $0 == 1 }; fnLock = r.fnLock.map { $0 == 1 } }
+    private func show(_ r: Controls) {
+        performance = r.performance.map { $0 == 1 }; fnLock = r.fnLock.map { $0 == 1 }
+        if let on = performance { turboLinked = Self.syncTurbo(on); turbo.run(on && turboLinked) }     // mode unknown: leave the turbo as it is
+    }
+
+    /// Full turbo on with the performance mode, off without it. TurboHWP itself keeps it off on battery.
+    /// False if the driver is missing or older than 0.1.2, which only root can switch.
+    private let turbo = Turbo()
+    /// The app is quitting: leave the driver with macOS's own preference.
+    func stopTurboRule() { turbo.run(false) }
+
+    nonisolated private static func syncTurbo(_ on: Bool) -> Bool {
+        var value: Int32 = on ? 1 : 0
+        return sysctlbyname("debug.turbohwp_on", nil, nil, &value, MemoryLayout<Int32>.size) == 0
+    }
 
     func readControls() async {
         guard !modeBusy else { return }
@@ -75,6 +91,41 @@ struct Preset: Identifiable, Equatable {
         if on && !plugged { modeError = "Collega l'alimentatore per attivare le prestazioni."; return }
         await setControl("PerformanceMode", on ? 1 : 0)
     }
+
+    // MARK: On battery the performance mode goes off. It is never turned back on by itself.
+
+    private var wasPlugged = true
+    /// The charger's state from the battery driver; nil if it cannot be read, and then nothing is changed.
+    var charger: () -> Bool? = {
+        let s = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSmartBattery"))
+        guard s != 0 else { return nil }
+        defer { IOObjectRelease(s) }
+        return IORegistryEntryCreateCFProperty(s, "ExternalConnected" as CFString, nil, 0)?.takeRetainedValue() as? Bool
+    }
+    private var powerSource: CFRunLoopSource?
+    /// Follows the charger for as long as the app runs, with the panel closed too.
+    func watchPower() {
+        guard powerSource == nil else { return }
+        let changed: IOPowerSourceCallbackType = { _ in Task { @MainActor in await Soglia.shared.powerChanged() } }
+        if let source = IOPSNotificationCreateRunLoopSource(changed, nil)?.takeRetainedValue() {
+            powerSource = source
+            CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
+        }
+        Task { await powerChanged() }
+    }
+    func powerChanged() async {
+        guard let now = charger() else { return }
+        let unplugged = wasPlugged && !now
+        wasPlugged = now
+        // macOS notifies every change of charge: ask the controller only when it matters.
+        guard !now, unplugged || performance == true else { return }
+        try? await Task.sleep(for: .seconds(2))                     // a loose plug is not a disconnection
+        guard charger() == false else { wasPlugged = true; return }
+        await readControls()                                        // Fn+P may have changed it meanwhile
+        while modeBusy { try? await Task.sleep(for: .milliseconds(50)) }
+        if performance == true { await setPerformance(false) }
+    }
+
     func setControl(_ name: String, _ value: Int) async {
         guard !modeBusy else { return }
         modeBusy = true

@@ -6,7 +6,7 @@
 # Tools alone the app still builds, with the flat icon and without the actions.
 set -euo pipefail
 cd "$(dirname "$0")"
-V=1.7; BUILD=8
+V=1.9; BUILD=10
 T="$(uname -m)-apple-macos14.0"; B=$(mktemp -d); trap 'rm -rf "$B"' EXIT
 N="Soglia Batteria"; A="$B/$N.app"; mkdir -p "$A/Contents/MacOS" "$A/Contents/Resources"
 X="$(xcode-select -p)"; FULL=""; xcrun -f actool >/dev/null 2>&1 && xcrun -f appintentsmetadataprocessor >/dev/null 2>&1 && FULL=1
@@ -53,7 +53,7 @@ ID="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple D
 [ -n "$ID" ] || echo "note: no Apple Development certificate, local signature: the Shortcuts actions will not run"
 if [ -n "$FULL" ]; then      # Control Center buttons, macOS 26: a sandboxed extension inside the app
   T26="$(uname -m)-apple-macos26.0"; E="$A/Contents/PlugIns/Controlli.appex"; mkdir -p "$E/Contents/MacOS" "$E/Contents/Resources" "$B/ext"
-  SRC=("$PWD/Controlli/Controlli.swift" "$PWD/Sources/Soglia.swift" "$PWD/Sources/Avviso.swift")
+  SRC=("$PWD/Controlli/Controlli.swift" "$PWD/Sources/Soglia.swift" "$PWD/Sources/Turbo.swift" "$PWD/Sources/Avviso.swift")
   xcrun swiftc -O -wmo -swift-version 5 -target "$T26" -module-name Controlli -parse-as-library -application-extension "${SRC[@]}" -framework IOKit \
     -emit-const-values-path "$B/ext/app.swiftconstvalues" -Xfrontend -const-gather-protocols-file -Xfrontend "$B/protocols.json" \
     -Xlinker -e -Xlinker _NSExtensionMain -o "$E/Contents/MacOS/Controlli"
